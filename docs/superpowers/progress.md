@@ -1,0 +1,18 @@
+# Ledger — plan: docs/superpowers/plans/2026-11-29-fundscircle.md
+
+Executor: native (inline). No git commits are made by Claude (user rule); the user commits. "Commit" steps in the plan become printed commands at checkpoints.
+
+Pre-flight: Task 1 produces Circle/Member/CircleError; Tasks 2-5 consume them (consistent with the plan's Interfaces blocks). Task 6 produces IDL + deployments.json consumed by Tasks 7-8. No conflicts found.
+
+Ruling: Test harness is Anchor 1.2.2's default Rust LiteSVM template (tests in programs/funds_circle/tests/*.rs, run with `cargo test` after `anchor build`), not TypeScript — it ships with the scaffold and supports clock warping, so the Task 0 fallback is not needed — cost if wrong: none (tests already run green). Plan's `tests/funds_circle.test.ts` paths become `programs/funds_circle/tests/*.rs`.
+Ruling: No git workspace/worktree/`task-done` script — the repo is not initialised and git writes are the user's — progress is tracked in this file by hand — cost if wrong: manual bookkeeping only.
+Ruling: TS client package is `@anchor-lang/core` 1.2.2 (npm), not `@coral-xyz/anchor` (0.32.1) — matches Anchor 1.2.2 — cost if wrong: swap package in Task 7.
+
+Task 0: complete — `anchor init funds_circle --no-git --no-install` merged into project dir; `anchor build` OK (2m41s, funds_circle.so 127848 B); `cargo test` → test_initialize ok (1 passed). Deployer keypair at .keys/deployer.json (gitignored), address DCocCB4vmKXkswg31YMTJJ9VX7Z7peEBxj7Z2mRhHEaD, Anchor.toml wallet → .keys/deployer.json. PENDING (user): fund deployer with devnet SOL from the dashboard's Devnet faucets before Task 6.
+
+Ruling: Cargo.lock = scaffold's pristine lock + anchor-spl; do NOT run `cargo add`/`cargo update` freely — adding deps re-resolved Agave crates to 4.4.2 (needs rustc 1.98.1, project pins 1.89.0) and a half-downgrade broke solana-loader-v3-interface. New dev-deps must use versions already in the lock (solana-account 4.3.1, solana-transaction-error 3.4.0, solana-instruction-error 2.5.0) — cost if wrong: build breaks with E0277/MSRV errors; fix = regenerate lock from a fresh `anchor init` and re-add by hand.
+Ruling: SPL fixtures (mint, token accounts) are built by hand with anchor_spl::token::spl_token state + Pack, not litesvm-token (0.17 pulls a second litesvm → type mismatch) — cost if wrong: none.
+Task 1: complete — state.rs/error.rs/constants.rs, create_circle (+ zero-contribution rejection and checked pot overflow). RED watched (6 failed: got Ok(()) instead of InvalidParams / fields unset), GREEN: `cargo test` → 7 passed (harness_clock_can_be_warped, create_circle_valid_params_*, rejects single_member / seven_members / deposit_below_contribution / round_shorter_than_30_seconds / zero_contribution). Clock warp via get_sysvar/set_sysvar::<Clock> works.
+
+Ruling: Execution is stop-and-verify per milestone (M1..M7 in the plan), not continuous — the user asked to verify and commit at each milestone before the next starts — cost if wrong: none.
+Milestone M1 (Tasks 0-1): ready for user verification at 00:44 IST.
