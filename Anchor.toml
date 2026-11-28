@@ -17,3 +17,6 @@ wallet = ".keys/deployer.json"
 test = "cargo test"
 
 [hooks]
+
+[programs.devnet]
+funds_circle = "7HYXLtECnU5YvpWzgevR3DVaq7Wbjd1gG5SbR1nf5fod"
