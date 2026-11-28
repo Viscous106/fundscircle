@@ -12,7 +12,10 @@ export function Header() {
         <span className="font-display text-xl leading-none">fundsCircle</span>
       </Link>
       <div className="flex items-center gap-4">
-        <span className="hidden text-sm text-ink-soft sm:inline">Devnet, test tokens only</span>
+        <Link href="/new" className="hidden rounded-lg border border-ink px-4 py-2 text-sm font-semibold hover:bg-wash sm:inline">
+          Start a circle
+        </Link>
+        <span className="hidden text-sm text-ink-soft md:inline">Devnet, test tokens only</span>
         <WalletButton />
       </div>
     </header>

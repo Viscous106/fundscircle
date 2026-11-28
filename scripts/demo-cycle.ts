@@ -16,6 +16,7 @@ import {
   getEnv,
   getProgram,
   memberPda,
+  mintAuthorityFor,
   readDeployments,
   sleep,
   vaultPda,
@@ -51,10 +52,11 @@ for (const p of players) {
   fund.add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: p.publicKey, lamports: 0.05 * LAMPORTS_PER_SOL }));
 }
 await sendAndConfirmTransaction(connection, fund, [payer]);
+const mintAuthority = await mintAuthorityFor(connection, mint, payer);
 const tokenAccounts: PublicKey[] = [];
 for (const p of players) {
   const ata = await getOrCreateAssociatedTokenAccount(connection, payer, mint, p.publicKey);
-  await mintTo(connection, payer, mint, ata.address, payer, START);
+  await mintTo(connection, payer, mint, ata.address, mintAuthority, START);
   tokenAccounts.push(ata.address);
 }
 const programs = players.map((p) => getProgram(connection, p));

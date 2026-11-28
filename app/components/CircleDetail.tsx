@@ -3,6 +3,7 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ActionsPanel } from "@/components/ActionsPanel";
 import { CoverageBadge } from "@/components/CoverageBadge";
 import { Ring } from "@/components/Ring";
 import { formatClock, formatDuration, formatTokens, secondsLeft, shortKey, statusText } from "@/lib/circle";
@@ -156,6 +157,8 @@ export function CircleDetail({ address }: { address: string }) {
             })}
           </tbody>
         </table>
+
+        {members.data && <ActionsPanel circle={c} members={members.data} nowSec={now} />}
       </div>
     </div>
   );

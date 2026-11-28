@@ -4,6 +4,7 @@ import { useConnection } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { fetchCircle, fetchCircles, fetchMembers, fetchVaultBalance } from "@/lib/program";
+import { tokenAccountOf } from "@/lib/tx";
 
 /** Whole seconds since the epoch, ticking once a second (for countdowns). */
 export function useNowSec() {
@@ -13,6 +14,24 @@ export function useNowSec() {
     return () => clearInterval(id);
   }, []);
   return now;
+}
+
+/** The wallet's balance of the circle token (0 when it has no token account yet). */
+export function useTokenBalance(mint: string, owner: string | undefined) {
+  const { connection } = useConnection();
+  return useQuery({
+    queryKey: ["tokens", owner],
+    queryFn: async () => {
+      try {
+        const { value } = await connection.getTokenAccountBalance(tokenAccountOf(mint, owner!));
+        return BigInt(value.amount);
+      } catch {
+        return 0n; // no token account yet
+      }
+    },
+    enabled: !!owner,
+    refetchInterval: 8_000,
+  });
 }
 
 export function useCircles() {

@@ -82,3 +82,19 @@ export function explorerTx(rpcUrl: string, sig: string): string {
   if (rpcUrl.includes("127.0.0.1") || rpcUrl.includes("localhost")) return `(local) ${sig}`;
   return sig;
 }
+
+/**
+ * The keypair that may mint the test token: the deployer on a fresh mint, or the dedicated faucet key once
+ * set-faucet-authority.ts has moved the authority. Chosen by reading the mint, so it works on any cluster.
+ */
+export async function mintAuthorityFor(connection: Connection, mint: PublicKey, payer: Keypair): Promise<Keypair> {
+  const { getMint } = await import("@solana/spl-token");
+  const authority = (await getMint(connection, mint)).mintAuthority;
+  if (authority?.equals(payer.publicKey)) return payer;
+  const faucetFile = path.join(ROOT, ".keys/faucet.json");
+  if (fs.existsSync(faucetFile)) {
+    const faucet = loadKeypair(faucetFile);
+    if (authority?.equals(faucet.publicKey)) return faucet;
+  }
+  throw new Error(`No local key matches the mint authority ${authority?.toBase58() ?? "(none)"}`);
+}

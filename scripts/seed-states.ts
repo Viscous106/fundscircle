@@ -4,7 +4,7 @@
 import { BN } from "@anchor-lang/core";
 import { TOKEN_PROGRAM_ID, getOrCreateAssociatedTokenAccount, mintTo } from "@solana/spl-token";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
-import { TOKEN, circlePda, getEnv, getProgram, memberPda, readDeployments, vaultPda } from "./lib.js";
+import { TOKEN, circlePda, getEnv, getProgram, memberPda, mintAuthorityFor, readDeployments, vaultPda } from "./lib.js";
 
 const N = 4;
 const CONTRIBUTION = 100n * BigInt(TOKEN);
@@ -22,10 +22,11 @@ for (const p of players) {
   fund.add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: p.publicKey, lamports: 0.05 * LAMPORTS_PER_SOL }));
 }
 await sendAndConfirmTransaction(connection, fund, [payer]);
+const mintAuthority = await mintAuthorityFor(connection, mint, payer);
 const tokenAccounts: PublicKey[] = [];
 for (const p of players) {
   const ata = await getOrCreateAssociatedTokenAccount(connection, payer, mint, p.publicKey);
-  await mintTo(connection, payer, mint, ata.address, payer, 1000n * BigInt(TOKEN));
+  await mintTo(connection, payer, mint, ata.address, mintAuthority, 1000n * BigInt(TOKEN));
   tokenAccounts.push(ata.address);
 }
 const programs = players.map((p) => getProgram(connection, p));

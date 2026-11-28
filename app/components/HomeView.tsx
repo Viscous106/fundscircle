@@ -82,9 +82,14 @@ export function HomeView() {
             A savings circle where the money sits in a Solana program instead of in someone&apos;s pocket. Each round everyone
             pays in and one member receives the pot. If a member misses a payment, their deposit covers it.
           </p>
-          <a href="#circles" className="mt-8 inline-block rounded-lg bg-ink px-5 py-3 font-semibold text-paper">
-            Browse circles
-          </a>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href="/new" className="rounded-lg bg-ink px-5 py-3 font-semibold text-paper">
+              Start a circle
+            </Link>
+            <a href="#circles" className="font-semibold underline underline-offset-4">
+              Browse circles
+            </a>
+          </div>
         </div>
         {featured ? <Featured circle={featured} /> : <EmptyRing />}
       </section>
