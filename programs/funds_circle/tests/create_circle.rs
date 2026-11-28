@@ -72,6 +72,16 @@ fn create_circle_rejects_round_shorter_than_30_seconds() {
 }
 
 #[test]
+fn create_circle_rejects_a_round_longer_than_the_maximum() {
+    assert_rejected(CONTRIBUTION, DEPOSIT, 4, funds_circle::MAX_ROUND_SECS + 1);
+}
+
+#[test]
+fn create_circle_rejects_an_i64_max_round_length_that_would_overflow_the_deadline() {
+    assert_rejected(CONTRIBUTION, DEPOSIT, 4, i64::MAX);
+}
+
+#[test]
 fn create_circle_rejects_zero_contribution() {
     assert_rejected(0, 0, 4, ROUND_SECS);
 }

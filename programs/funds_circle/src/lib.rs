@@ -44,4 +44,12 @@ pub mod funds_circle {
     pub fn contribute(ctx: Context<Contribute>) -> Result<()> {
         crate::instructions::contribute::handle_contribute(ctx)
     }
+
+    pub fn payout(ctx: Context<Payout>) -> Result<()> {
+        crate::instructions::payout::handle_payout(ctx)
+    }
+
+    pub fn claim_deposit(ctx: Context<ClaimDeposit>) -> Result<()> {
+        crate::instructions::claim_deposit::handle_claim_deposit(ctx)
+    }
 }

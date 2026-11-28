@@ -4,7 +4,7 @@ use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 use crate::{
     constants::*,
     error::CircleError,
-    state::{Circle, CircleStatus, Member},
+    state::{load_member, store_member, Circle, CircleStatus, Member},
 };
 
 #[derive(Accounts)]
@@ -38,11 +38,23 @@ pub struct LeaveCircle<'info> {
 pub fn handle_leave_circle(ctx: Context<LeaveCircle>) -> Result<()> {
     let circle = &ctx.accounts.circle;
     require!(circle.status == CircleStatus::Open, CircleError::CircleNotOpen);
-    // Indexes must stay dense (payout order = index), so only the newest member may leave.
-    require!(
-        circle.member_count > 0 && ctx.accounts.member.index == circle.member_count - 1,
-        CircleError::NotLastMember
-    );
+
+    // Indexes must stay dense (payout order = index). Anyone may leave an Open circle, so a member
+    // is never stuck behind a stranger; if they are not the newest, the newest member (passed as
+    // the single remaining account) is moved into the freed slot.
+    let last_index = circle
+        .member_count
+        .checked_sub(1)
+        .ok_or(CircleError::MathOverflow)?;
+    let leaving_index = ctx.accounts.member.index;
+    if leaving_index != last_index {
+        require!(ctx.remaining_accounts.len() == 1, CircleError::InvalidMembers);
+        let info = &ctx.remaining_accounts[0];
+        let mut last = load_member(info, &circle.key())?;
+        require!(last.index == last_index, CircleError::InvalidMembers);
+        last.index = leaving_index;
+        store_member(info, &last)?;
+    }
 
     let refund = ctx.accounts.member.deposit_left;
     let creator = circle.creator;

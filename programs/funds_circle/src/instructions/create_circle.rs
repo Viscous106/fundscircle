@@ -46,7 +46,7 @@ pub fn handle_create_circle(
         contribution > 0
             && deposit >= contribution
             && (MIN_MEMBERS..=MAX_MEMBERS).contains(&max_members)
-            && round_secs >= MIN_ROUND_SECS,
+            && (MIN_ROUND_SECS..=MAX_ROUND_SECS).contains(&round_secs),
         CircleError::InvalidParams
     );
     // The full pot (contribution x members) must fit in a u64.

@@ -17,3 +17,8 @@ pub const MAX_MEMBERS: u8 = 6;
 
 #[constant]
 pub const MIN_ROUND_SECS: i64 = 30;
+
+/// 90 days. Bounds `round_secs` so a circle can never be given a deadline that
+/// overflows or that no participant could ever wait out.
+#[constant]
+pub const MAX_ROUND_SECS: i64 = 90 * 24 * 60 * 60;

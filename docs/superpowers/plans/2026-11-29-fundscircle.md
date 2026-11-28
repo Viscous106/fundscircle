@@ -71,7 +71,8 @@ Check these on the live deployment during the fix window; each has a pre-decided
 - Each round every member calls `contribute` (pays `contribution`).
 - `payout` (anyone may call) runs when all members paid OR `round_secs` elapsed. Recipient = member whose index equals `current_round`. Each unpaid member's shortfall is taken from their `deposit_left`. Recipient gets contributions received plus covered shortfalls. Then `current_round += 1`. After the last round, status = Completed.
 - After Completed, each member calls `claim_deposit` to get back their remaining deposit.
-- While Open (not full), a member may `leave_circle` and get their deposit back.
+- While Open (not full), any member may `leave_circle` and get their deposit back; if they are not the newest member, the newest member (passed as the one remaining account) is moved into the freed slot so indexes stay dense. (Changed after the security review: "only the newest may leave" let a stranger lock an earlier member's deposit.)
+- A recipient who has not paid is not charged for their own share (it is simply absent from their pot); other non-payers are covered from their deposit, up to one contribution per round.
 
 **Honest limits (put in README):** `deposit = contribution` covers one missed payment; a member who receives early and then defaults on later rounds can leave the pot short. UI shows "covers N missed payments" = `floor(deposit / contribution)`. Recommended deposit for a full guarantee is `contribution × (max_members − 1)`. Join order is the payout order (no on-chain randomness in v1).
 
@@ -83,7 +84,7 @@ Check these on the live deployment during the fix window; each has a pre-decided
 - Devnet only. Never use `solana config set`; always pass `--url devnet --keypair .keys/deployer.json`. `.keys/` is gitignored.
 - Token = legacy SPL Token, own test mint with 6 decimals (switchable by config).
 - Checked arithmetic everywhere (`checked_add`/`checked_mul`); no `unwrap()` in instruction code.
-- `max_members` ∈ [2, 6]; `round_secs` ≥ 30; `deposit` ≥ `contribution`.
+- `max_members` ∈ [2, 6]; `round_secs` ∈ [30, 7,776,000] (90 days); `deposit` ≥ `contribution`.
 - Repo must be **public** and open source for submission. Git: Claude prints the commit/push commands, the user runs them.
 - Demo video < 3 minutes.
 

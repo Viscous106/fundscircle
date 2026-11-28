@@ -3,7 +3,12 @@
 use {
     anchor_lang::{
         prelude::Pubkey,
-        solana_program::{clock::Clock, instruction::Instruction, program_pack::Pack, system_program},
+        solana_program::{
+            clock::Clock,
+            instruction::{AccountMeta, Instruction},
+            program_pack::Pack,
+            system_program,
+        },
         AccountDeserialize, InstructionData, ToAccountMetas,
     },
     anchor_spl::token::spl_token::{
@@ -30,6 +35,7 @@ pub type TxResult = Result<TransactionMetadata, FailedTransactionMetadata>;
 pub const CONTRIBUTION: u64 = 100_000_000; // 100 tokens (6 decimals)
 pub const DEPOSIT: u64 = 100_000_000;
 pub const ROUND_SECS: i64 = 60;
+pub const WALLET_TOKENS: u64 = 1_000_000_000;
 
 pub struct Env {
     pub svm: LiteSVM,
@@ -139,18 +145,35 @@ impl Env {
 
     /// Create a circle (creator is a plain funded wallet, not a member) and return its address.
     pub fn open_circle(&mut self, max_members: u8) -> Pubkey {
+        self.open_circle_with(max_members, CONTRIBUTION, DEPOSIT, ROUND_SECS)
+    }
+
+    pub fn open_circle_with(
+        &mut self,
+        max_members: u8,
+        contribution: u64,
+        deposit: u64,
+        round_secs: i64,
+    ) -> Pubkey {
         let creator = self.user();
         let ix = create_circle_ix(
             &creator.pubkey(),
             &self.mint,
             1,
-            CONTRIBUTION,
-            DEPOSIT,
+            contribution,
+            deposit,
             max_members,
-            ROUND_SECS,
+            round_secs,
         );
         self.send(&[ix], &creator, &[]).expect("create_circle");
         circle_pda(&creator.pubkey(), 1)
+    }
+
+    /// Leave, also passing the newest member's account (needed when the leaver is not the newest).
+    pub fn leave_with_last(&mut self, circle: &Pubkey, p: &Player, last_wallet: &Pubkey) -> TxResult {
+        let mut ix = leave_ix(&p.wallet.pubkey(), circle, &p.token);
+        ix.accounts.push(AccountMeta::new(member_pda(circle, last_wallet), false));
+        self.send(&[ix], &p.wallet, &[])
     }
 
     pub fn join(&mut self, circle: &Pubkey, p: &Player) -> TxResult {
@@ -166,6 +189,59 @@ impl Env {
     pub fn leave(&mut self, circle: &Pubkey, p: &Player) -> TxResult {
         let ix = leave_ix(&p.wallet.pubkey(), circle, &p.token);
         self.send(&[ix], &p.wallet, &[])
+    }
+
+    pub fn claim(&mut self, circle: &Pubkey, p: &Player) -> TxResult {
+        let ix = claim_ix(&p.wallet.pubkey(), circle, &p.token);
+        self.send(&[ix], &p.wallet, &[])
+    }
+
+    /// `payer` signs; `members` are the wallets whose Member PDAs are passed to the program.
+    pub fn payout(
+        &mut self,
+        circle: &Pubkey,
+        payer: &Keypair,
+        recipient_token: &Pubkey,
+        members: &[Pubkey],
+    ) -> TxResult {
+        let ix = payout_ix(&payer.pubkey(), circle, recipient_token, members);
+        self.send(&[ix], payer, &[])
+    }
+
+    /// A circle with `n` members already joined (Active, round 0). Player i has join index i.
+    pub fn active_circle(&mut self, n: u8) -> (Pubkey, Vec<Player>) {
+        self.active_circle_with(n, CONTRIBUTION, DEPOSIT, ROUND_SECS)
+    }
+
+    pub fn active_circle_with(
+        &mut self,
+        n: u8,
+        contribution: u64,
+        deposit: u64,
+        round_secs: i64,
+    ) -> (Pubkey, Vec<Player>) {
+        let circle = self.open_circle_with(n, contribution, deposit, round_secs);
+        let mut players = Vec::new();
+        for _ in 0..n {
+            let p = self.player(WALLET_TOKENS);
+            self.join(&circle, &p).expect("join");
+            players.push(p);
+        }
+        (circle, players)
+    }
+
+    /// Every player in `who` contributes for the current round.
+    pub fn contribute_all(&mut self, circle: &Pubkey, who: &[&Player]) {
+        for p in who {
+            self.contribute(circle, p).expect("contribute");
+        }
+    }
+
+    /// Payout signed by a throwaway payer, passing every player's Member account.
+    pub fn payout_to(&mut self, circle: &Pubkey, recipient: &Player, players: &[Player]) -> TxResult {
+        let payer = self.user();
+        let wallets: Vec<Pubkey> = players.iter().map(|p| p.key()).collect();
+        self.payout(circle, &payer, &recipient.token, &wallets)
     }
 
     pub fn send(&mut self, ixs: &[Instruction], payer: &Keypair, extra: &[&Keypair]) -> TxResult {
@@ -291,6 +367,46 @@ pub fn contribute_ix(wallet: &Pubkey, circle: &Pubkey, member_token: &Pubkey) ->
             token_program: spl_token::ID,
         }
         .to_account_metas(None),
+    )
+}
+
+pub fn claim_ix(wallet: &Pubkey, circle: &Pubkey, member_token: &Pubkey) -> Instruction {
+    Instruction::new_with_bytes(
+        funds_circle::id(),
+        &funds_circle::instruction::ClaimDeposit {}.data(),
+        funds_circle::accounts::ClaimDeposit {
+            wallet: *wallet,
+            circle: *circle,
+            member: member_pda(circle, wallet),
+            vault: vault_pda(circle),
+            member_token: *member_token,
+            token_program: spl_token::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
+pub fn payout_ix(
+    payer: &Pubkey,
+    circle: &Pubkey,
+    recipient_token: &Pubkey,
+    member_wallets: &[Pubkey],
+) -> Instruction {
+    let mut metas = funds_circle::accounts::Payout {
+        payer: *payer,
+        circle: *circle,
+        vault: vault_pda(circle),
+        recipient_token: *recipient_token,
+        token_program: spl_token::ID,
+    }
+    .to_account_metas(None);
+    for w in member_wallets {
+        metas.push(AccountMeta::new(member_pda(circle, w), false));
+    }
+    Instruction::new_with_bytes(
+        funds_circle::id(),
+        &funds_circle::instruction::Payout {}.data(),
+        metas,
     )
 }
 

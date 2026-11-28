@@ -119,7 +119,33 @@ fn leave_then_a_new_joiner_takes_the_freed_index() {
 }
 
 #[test]
-fn leave_fails_for_a_member_who_is_not_the_last_joiner() {
+fn any_member_can_leave_an_open_circle_and_the_newest_member_takes_their_slot() {
+    let mut env = Env::new();
+    let circle = env.open_circle(4);
+    let (a, b, c) = (env.player(WALLET_TOKENS), env.player(WALLET_TOKENS), env.player(WALLET_TOKENS));
+    env.join(&circle, &a).unwrap();
+    env.join(&circle, &b).unwrap();
+    env.join(&circle, &c).unwrap();
+
+    // `a` (index 0) leaves; `c` (index 2, newest) is passed so it can be moved into slot 0.
+    let res = env.leave_with_last(&circle, &a, &c.key());
+    assert!(res.is_ok(), "leave failed: {:?}", res.err());
+
+    assert_eq!(env.token_balance(&a.token), WALLET_TOKENS);
+    assert!(env.svm.get_account(&member_pda(&circle, &a.key())).is_none(), "member account closed");
+    assert_eq!(env.circle(&circle).member_count, 2);
+    assert_eq!(env.member(&member_pda(&circle, &c.key())).index, 0, "newest took the freed slot");
+    assert_eq!(env.member(&member_pda(&circle, &b.key())).index, 1);
+    assert_eq!(env.token_balance(&vault_pda(&circle)), 2 * DEPOSIT);
+
+    // The next joiner gets the next dense index.
+    let d = env.player(WALLET_TOKENS);
+    env.join(&circle, &d).unwrap();
+    assert_eq!(env.member(&member_pda(&circle, &d.key())).index, 2);
+}
+
+#[test]
+fn leaving_a_non_newest_slot_without_the_newest_member_account_fails_invalid_members() {
     let mut env = Env::new();
     let circle = env.open_circle(4);
     let (a, b) = (env.player(WALLET_TOKENS), env.player(WALLET_TOKENS));
@@ -127,8 +153,24 @@ fn leave_fails_for_a_member_who_is_not_the_last_joiner() {
     env.join(&circle, &b).unwrap();
 
     let res = env.leave(&circle, &a);
-    assert_eq!(custom_code(&res), Some(code(CircleError::NotLastMember)), "{:?}", res.map(|_| ()));
+    assert_eq!(custom_code(&res), Some(code(CircleError::InvalidMembers)), "{:?}", res.map(|_| ()));
     assert_eq!(env.token_balance(&vault_pda(&circle)), 2 * DEPOSIT);
+}
+
+#[test]
+fn leaving_with_a_member_that_is_not_the_newest_fails_invalid_members() {
+    let mut env = Env::new();
+    let circle = env.open_circle(4);
+    let (a, b, c) = (env.player(WALLET_TOKENS), env.player(WALLET_TOKENS), env.player(WALLET_TOKENS));
+    env.join(&circle, &a).unwrap();
+    env.join(&circle, &b).unwrap();
+    env.join(&circle, &c).unwrap();
+
+    // `a` leaves but passes `b` (index 1) as if it were the newest: must be rejected.
+    let res = env.leave_with_last(&circle, &a, &b.key());
+    assert_eq!(custom_code(&res), Some(code(CircleError::InvalidMembers)), "{:?}", res.map(|_| ()));
+    assert_eq!(env.circle(&circle).member_count, 3);
+    assert_eq!(env.token_balance(&vault_pda(&circle)), 3 * DEPOSIT);
 }
 
 #[test]
