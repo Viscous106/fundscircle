@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { CoverageBadge } from "@/components/CoverageBadge";
+import { Ring } from "@/components/Ring";
+import { formatTokens, shortKey, statusText, type CircleView } from "@/lib/circle";
+import { useCircles, useMembers, useNowSec } from "@/lib/hooks";
+import { describeRing, ringCenter, roundProgress, seatStates, seatsFromCounts } from "@/lib/ring";
+
+function Featured({ circle }: { circle: CircleView }) {
+  const members = useMembers(circle.address);
+  const now = useNowSec();
+  const seats = members.data ? seatStates(circle, members.data, now) : seatsFromCounts(circle);
+
+  return (
+    <figure className="mx-auto w-full max-w-[420px]">
+      <Ring
+        seats={seats}
+        progress={roundProgress(circle, now)}
+        center={ringCenter(circle)}
+        label={describeRing(circle, seats)}
+        className="w-full"
+      />
+      <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-sm text-ink-soft">
+        <span>{statusText(circle)}</span>
+        <Link href={`/circle/${circle.address}`} className="font-semibold text-ink underline underline-offset-4">
+          Open this circle
+        </Link>
+      </figcaption>
+    </figure>
+  );
+}
+
+function EmptyRing() {
+  const seats = Array.from({ length: 4 }, (_, i) => ({ slot: i + 1, state: "empty" as const }));
+  return (
+    <div className="mx-auto w-full max-w-[420px]">
+      <Ring seats={seats} progress={null} center={{ big: "…" }} label="A circle with four open seats" className="w-full" />
+    </div>
+  );
+}
+
+function Row({ circle }: { circle: CircleView }) {
+  const seats = seatsFromCounts(circle);
+  return (
+    <li>
+      <Link
+        href={`/circle/${circle.address}`}
+        className="-mx-2 grid grid-cols-[48px_1fr] items-center gap-x-4 gap-y-2 rounded-lg border-t border-line px-2 py-4 hover:bg-wash sm:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)]"
+      >
+        <Ring seats={seats} progress={null} label={statusText(circle)} className="size-12" compact />
+        <div>
+          <div className="font-medium">Circle {shortKey(circle.address)}</div>
+          <div className="text-sm text-ink-soft">{statusText(circle)}</div>
+        </div>
+        <div className="num col-start-2 sm:col-auto">
+          <div>{formatTokens(circle.contribution)} tokens each round</div>
+          <div className="text-sm text-ink-soft">{circle.maxMembers} members</div>
+        </div>
+        <div className="col-start-2 sm:col-auto">
+          <CoverageBadge contribution={circle.contribution} deposit={circle.deposit} members={circle.maxMembers} />
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+export function HomeView() {
+  const circles = useCircles();
+  const featured = useMemo(
+    () => circles.data?.find((c) => c.status === "active") ?? circles.data?.[0],
+    [circles.data],
+  );
+
+  return (
+    <>
+      <section className="grid items-center gap-10 py-8 md:grid-cols-[1fr_minmax(280px,420px)] md:gap-16 md:py-16">
+        <div>
+          <h1 className="font-display text-4xl leading-[1.1] sm:text-5xl">Save together. Everyone gets the whole pot once.</h1>
+          <p className="mt-5 max-w-[52ch] text-lg text-ink-soft">
+            A savings circle where the money sits in a Solana program instead of in someone&apos;s pocket. Each round everyone
+            pays in and one member receives the pot. If a member misses a payment, their deposit covers it.
+          </p>
+          <a href="#circles" className="mt-8 inline-block rounded-lg bg-ink px-5 py-3 font-semibold text-paper">
+            Browse circles
+          </a>
+        </div>
+        {featured ? <Featured circle={featured} /> : <EmptyRing />}
+      </section>
+
+      <section id="circles" aria-labelledby="circles-heading" className="pt-6">
+        <h2 id="circles-heading" className="font-display text-2xl">
+          Circles on devnet
+        </h2>
+        {circles.isPending && (
+          <div className="mt-4" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="mb-3 h-16 rounded-lg bg-wash" />
+            ))}
+          </div>
+        )}
+        {circles.isError && (
+          <p className="mt-4 max-w-[60ch]">
+            Couldn&apos;t load circles from the devnet RPC. The free endpoint rate-limits busy clients, so this usually clears up on a
+            retry.{" "}
+            <button onClick={() => circles.refetch()} className="font-semibold underline underline-offset-4">
+              Try again
+            </button>
+          </p>
+        )}
+        {circles.data && circles.data.length === 0 && <p className="mt-4 text-ink-soft">No circles on devnet yet.</p>}
+        {circles.data && circles.data.length > 0 && (
+          <ul className="mt-4 border-b border-line">
+            {circles.data.map((c) => (
+              <Row key={c.address} circle={c} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}

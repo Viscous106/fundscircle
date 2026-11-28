@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/*
+  fundsCircle palette. The coin colour is reserved for "the pot / whose turn it is";
+  moss means paid or protected; madder means a missed payment.
+*/
+:root {
+  --paper: #f3f5f2;
+  --ink: #16302f;
+  --ink-soft: #46605d;
+  --line: #c9d3cf;
+  --wash: #e6ece8;
+  --coin: #e9a62a;
+  --moss: #2f7d5b;
+  --madder: #b03a48;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-coin: var(--coin);
+  --color-moss: var(--moss);
+  --color-madder: var(--madder);
+  --font-display: var(--font-young-serif);
+  --font-sans: var(--font-public-sans);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* The ring: the arc eases toward its value each second, so the countdown reads as smooth motion. */
+.ring-arc {
+  transition: stroke-dashoffset 1s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc {
+    transition: none;
+  }
+}
+
+/* Wallet button, restyled to sit in the header. */
+.wallet-adapter-button {
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-radius: 8px !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.wallet-adapter-button:not([disabled]):hover {
+  background: #0d201f !important;
+}
+.wallet-adapter-dropdown-list {
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+}
