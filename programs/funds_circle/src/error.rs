@@ -26,4 +26,6 @@ pub enum CircleError {
     MathOverflow,
     #[msg("Not allowed")]
     Unauthorized,
+    #[msg("Only the most recent joiner can leave an open circle")]
+    NotLastMember,
 }

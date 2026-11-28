@@ -16,3 +16,9 @@ Task 1: complete — state.rs/error.rs/constants.rs, create_circle (+ zero-contr
 
 Ruling: Execution is stop-and-verify per milestone (M1..M7 in the plan), not continuous — the user asked to verify and commit at each milestone before the next starts — cost if wrong: none.
 Milestone M1 (Tasks 0-1): ready for user verification at 00:44 IST.
+
+Ruling: Added error variant `NotLastMember` (appended last, code 6012; existing codes unchanged) for leave_circle by a non-newest member — the plan's variant list had no precise error for it and `Unauthorized` would mislead the UI — cost if wrong: none.
+Ruling: contribute is allowed any time while the circle is Active and the member hasn't paid this round, including after the deadline but before `payout` runs (late payers still count) — matches the spec ("until payout") — cost if wrong: a defaulter can pay late and avoid the deposit hit if nobody has called payout yet.
+Task 2: complete — join_circle, leave_circle. RED: 8 of 9 failed (stubs; bump unset, no deposit moved); join_with_wrong_mint passed pre-implementation because WrongMint is a declarative account constraint (kept as a guard test). GREEN: `cargo test --no-fail-fast` → 9 passed in join_leave.
+Task 3: complete — contribute. RED: 5 failed; GREEN: 5 passed in contribute.
+Milestone M2 (Tasks 2-3): suite = 7 + 9 + 5 = 21 passed, 0 failed; `anchor build` clean. Ready for user verification.

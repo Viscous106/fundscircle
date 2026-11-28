@@ -32,4 +32,16 @@ pub mod funds_circle {
             round_secs,
         )
     }
+
+    pub fn join_circle(ctx: Context<JoinCircle>) -> Result<()> {
+        crate::instructions::join_circle::handle_join_circle(ctx)
+    }
+
+    pub fn leave_circle(ctx: Context<LeaveCircle>) -> Result<()> {
+        crate::instructions::leave_circle::handle_leave_circle(ctx)
+    }
+
+    pub fn contribute(ctx: Context<Contribute>) -> Result<()> {
+        crate::instructions::contribute::handle_contribute(ctx)
+    }
 }
