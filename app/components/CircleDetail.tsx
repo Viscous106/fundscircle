@@ -9,7 +9,7 @@ import { Ring } from "@/components/Ring";
 import { formatClock, formatDuration, formatTokens, secondsLeft, shortKey, statusText } from "@/lib/circle";
 import { explorerAddress } from "@/lib/config";
 import { useCircle, useMembers, useNowSec, useVaultBalance } from "@/lib/hooks";
-import { describeRing, ringCenter, roundProgress, seatLabel, seatStates } from "@/lib/ring";
+import { describeRing, ringCenter, roundProgress, seatLabel, seatStates, seatsFromCounts } from "@/lib/ring";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -72,7 +72,10 @@ export function CircleDetail({ address }: { address: string }) {
   const c = circle.data;
   if (!c) return <NotFound address={address} />;
 
-  const seats = seatStates(c, members.data ?? [], now);
+  // Until the member list arrives, show seats from the circle's own counts and "…" in the ledger,
+  // rather than treating "not loaded yet" as "nobody has joined".
+  const membersReady = members.data !== undefined;
+  const seats = membersReady ? seatStates(c, members.data, now) : seatsFromCounts(c);
   const left = secondsLeft(c, now);
   const pot = c.contribution * BigInt(c.maxMembers);
   const walletBySlot = new Map((members.data ?? []).map((m) => [m.index + 1, m]));
@@ -145,13 +148,13 @@ export function CircleDetail({ address }: { address: string }) {
                         )}
                       </>
                     ) : (
-                      <span className="text-ink-soft">Waiting for a member</span>
+                      <span className="text-ink-soft">{membersReady ? "Waiting for a member" : "…"}</span>
                     )}
                   </td>
                   <td className="py-3 pr-3" style={{ color: seat.state === "missed" ? "var(--madder)" : undefined }}>
-                    {!m ? "–" : c.status === "open" ? "Joined" : seatLabel(seat.state)}
+                    {!membersReady ? "…" : !m ? "–" : c.status === "open" ? "Joined" : seatLabel(seat.state)}
                   </td>
-                  <td className="num py-3 text-right">{m ? `${formatTokens(m.depositLeft)} tokens` : "–"}</td>
+                  <td className="num py-3 text-right">{!membersReady ? "…" : m ? `${formatTokens(m.depositLeft)} tokens` : "–"}</td>
                 </tr>
               );
             })}

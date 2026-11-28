@@ -77,6 +77,13 @@ export function parseMember(address: string, raw: RawMember): MemberView {
   };
 }
 
+/**
+ * Keep circles created at or after `sinceMs`. A circle's id is the creation time in milliseconds (the app and the
+ * scripts both use Date.now()), so this hides old test circles without any extra data.
+ */
+export const createdSince = <T extends { circleId: bigint }>(circles: T[], sinceMs: number): T[] =>
+  circles.filter((c) => c.circleId >= BigInt(sinceMs));
+
 export const hasPaid = (member: MemberView, round: number) => ((member.paidMask >> round) & 1) === 1;
 
 /**

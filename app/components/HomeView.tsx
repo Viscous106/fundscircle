@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { CoverageBadge } from "@/components/CoverageBadge";
 import { Ring } from "@/components/Ring";
-import { formatTokens, shortKey, statusText, type CircleView } from "@/lib/circle";
+import { createdSince, formatTokens, shortKey, statusText, type CircleView } from "@/lib/circle";
+import { LIST_SINCE_MS } from "@/lib/config";
 import { useCircles, useMembers, useNowSec } from "@/lib/hooks";
 import { describeRing, ringCenter, roundProgress, seatStates, seatsFromCounts } from "@/lib/ring";
 
@@ -67,11 +68,10 @@ function Row({ circle }: { circle: CircleView }) {
 }
 
 export function HomeView() {
-  const circles = useCircles();
-  const featured = useMemo(
-    () => circles.data?.find((c) => c.status === "active") ?? circles.data?.[0],
-    [circles.data],
-  );
+  const all = useCircles();
+  const visible = useMemo(() => (all.data ? createdSince(all.data, LIST_SINCE_MS) : undefined), [all.data]);
+  const circles = { ...all, data: visible };
+  const featured = useMemo(() => visible?.find((c) => c.status === "active") ?? visible?.[0], [visible]);
 
   return (
     <>

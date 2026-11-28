@@ -8,6 +8,7 @@ import type { NewCircleValue } from "@/lib/actions";
 import type { CircleView, MemberView } from "@/lib/circle";
 import { PROGRAM_ID } from "@/lib/config";
 import { circlePda, memberPda, vaultPda } from "@/lib/pdas";
+import { retryStaleBlockhash } from "@/lib/retry";
 
 /** Anything that can sign: a wallet-adapter AnchorWallet in the browser, an Anchor `Wallet` in tests. */
 export type TxWallet = ConstructorParameters<typeof AnchorProvider>[1];
@@ -33,7 +34,7 @@ export async function createCircle(
 ): Promise<{ signature: string; circle: string }> {
   const creator = wallet.publicKey;
   const circle = circlePda(programId(), creator, circleId);
-  const signature = await programFor(connection, wallet)
+  const signature = await retryStaleBlockhash(() => programFor(connection, wallet)
     .methods.createCircle(
       new BN(circleId.toString()),
       new BN(value.contribution.toString()),
@@ -49,7 +50,7 @@ export async function createCircle(
       tokenProgram: TOKEN_PROGRAM_ID,
       systemProgram: SystemProgram.programId,
     })
-    .rpc();
+    .rpc());
   return { signature, circle: circle.toBase58() };
 }
 
@@ -66,16 +67,18 @@ const memberAccounts = (wallet: TxWallet, circle: CircleView) => {
 };
 
 export const joinCircle = (connection: Connection, wallet: TxWallet, circle: CircleView) =>
-  programFor(connection, wallet)
-    .methods.joinCircle()
-    .accounts({ ...memberAccounts(wallet, circle), systemProgram: SystemProgram.programId })
-    .rpc();
+  retryStaleBlockhash(() =>
+    programFor(connection, wallet)
+      .methods.joinCircle()
+      .accounts({ ...memberAccounts(wallet, circle), systemProgram: SystemProgram.programId })
+      .rpc(),
+  );
 
 export const contribute = (connection: Connection, wallet: TxWallet, circle: CircleView) =>
-  programFor(connection, wallet).methods.contribute().accounts(memberAccounts(wallet, circle)).rpc();
+  retryStaleBlockhash(() => programFor(connection, wallet).methods.contribute().accounts(memberAccounts(wallet, circle)).rpc());
 
 export const claimDeposit = (connection: Connection, wallet: TxWallet, circle: CircleView) =>
-  programFor(connection, wallet).methods.claimDeposit().accounts(memberAccounts(wallet, circle)).rpc();
+  retryStaleBlockhash(() => programFor(connection, wallet).methods.claimDeposit().accounts(memberAccounts(wallet, circle)).rpc());
 
 /** Leaving from a seat that is not the newest also needs the newest member's account, so they can take the seat. */
 export function leaveCircle(connection: Connection, wallet: TxWallet, circle: CircleView, members: MemberView[]) {
@@ -85,11 +88,13 @@ export function leaveCircle(connection: Connection, wallet: TxWallet, circle: Ci
     me && newest && me.index !== newest.index
       ? [{ pubkey: asKey(newest.address), isWritable: true, isSigner: false }]
       : [];
-  return programFor(connection, wallet)
-    .methods.leaveCircle()
-    .accounts(memberAccounts(wallet, circle))
-    .remainingAccounts(extra)
-    .rpc();
+  return retryStaleBlockhash(() =>
+    programFor(connection, wallet)
+      .methods.leaveCircle()
+      .accounts(memberAccounts(wallet, circle))
+      .remainingAccounts(extra)
+      .rpc(),
+  );
 }
 
 /** Anyone may pay a due round out; it needs every member's account and the recipient's token account. */
@@ -97,7 +102,7 @@ export function payout(connection: Connection, wallet: TxWallet, circle: CircleV
   const recipient = members.find((m) => m.index === circle.currentRound);
   if (!recipient) return Promise.reject(new Error("Error Code: InvalidMembers"));
   const circleKey = asKey(circle.address);
-  return programFor(connection, wallet)
+  return retryStaleBlockhash(() => programFor(connection, wallet)
     .methods.payout()
     .accounts({
       payer: wallet.publicKey,
@@ -107,5 +112,5 @@ export function payout(connection: Connection, wallet: TxWallet, circle: CircleV
       tokenProgram: TOKEN_PROGRAM_ID,
     })
     .remainingAccounts(members.map((m) => ({ pubkey: asKey(m.address), isWritable: true, isSigner: false })))
-    .rpc();
+    .rpc());
 }

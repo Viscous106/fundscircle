@@ -2,6 +2,7 @@ import { BN } from "@anchor-lang/core";
 import { describe, expect, it } from "vitest";
 import {
   coverage,
+  createdSince,
   formatClock,
   formatDuration,
   formatTokens,
@@ -128,6 +129,16 @@ describe("parseCircle / parseMember convert the on-chain account shape", () => {
     expect(hasPaid(m, 1)).toBe(false);
     expect(hasPaid(m, 2)).toBe(true);
   });
+});
+
+describe("createdSince (hide old test circles from the list)", () => {
+  const at = (ms: number) => ({ circleId: BigInt(ms) }) as never;
+  const circles = [at(1_000), at(2_000), at(3_000)];
+  it("keeps circles created at or after the cutoff", () => {
+    expect(createdSince(circles, 2_000).map((c: { circleId: bigint }) => c.circleId)).toEqual([2_000n, 3_000n]);
+  });
+  it("a cutoff of 0 keeps everything", () => expect(createdSince(circles, 0)).toHaveLength(3));
+  it("a cutoff in the future hides everything", () => expect(createdSince(circles, 9_999)).toHaveLength(0));
 });
 
 describe("round timing", () => {

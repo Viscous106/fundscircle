@@ -7,3 +7,8 @@ test-ledger
 .yarn
 .surfpool
 .keys/
+
+# local secrets and generated output
+.keys/
+**/.env.local
+scripts/e2e-shots/
