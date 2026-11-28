@@ -1,0 +1,5 @@
+# Never upload local secrets or build output if someone deploys with the Vercel CLI.
+.keys/
+target/
+**/node_modules
+scripts/e2e-shots/
