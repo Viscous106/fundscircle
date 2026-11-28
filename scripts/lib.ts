@@ -16,10 +16,32 @@ export function loadKeypair(file: string): Keypair {
   return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, "utf8"))));
 }
 
+/**
+ * fetch that backs off and retries on HTTP 429. The free public devnet RPC rate-limits per method; a 429
+ * means the request was not processed, so retrying is always safe (no duplicate transactions).
+ */
+let lastRequestAt = 0;
+const MIN_GAP_MS = Number(process.env.RPC_MIN_GAP_MS ?? 300); // free devnet RPC: ~40 requests / 10 s per method
+
+const patientFetch: typeof fetch = async (input, init) => {
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastRequestAt + MIN_GAP_MS - Date.now();
+    lastRequestAt = Date.now() + Math.max(wait, 0);
+    if (wait > 0) await sleep(wait);
+    const res = await fetch(input, init);
+    if (res.status !== 429 || attempt >= 15) return res;
+    await sleep(Math.min(500 * 2 ** attempt, 8000) + Math.random() * 300);
+  }
+};
+
 /** RPC + the funded payer (default: the project-local deployer keypair). */
 export function getEnv() {
   const url = process.env.RPC_URL ?? "https://api.devnet.solana.com";
-  const connection = new Connection(url, "confirmed");
+  const connection = new Connection(url, {
+    commitment: "confirmed",
+    disableRetryOnRateLimit: true,
+    fetch: patientFetch,
+  });
   const payer = loadKeypair(process.env.KEYPAIR ?? path.join(ROOT, ".keys/deployer.json"));
   return { url, connection, payer };
 }

@@ -1,0 +1,6 @@
+{
+  "rpc": "https://api.devnet.solana.com",
+  "programId": "7HYXLtECnU5YvpWzgevR3DVaq7Wbjd1gG5SbR1nf5fod",
+  "mint": "5jKhNG3Hwc5jQE8u8G8q94DnKJgw5f1tvbFeLVu8Sb1e",
+  "decimals": 6
+}
