@@ -20,10 +20,14 @@ type Player = { name: string; kp: Keypair; page: Page; problems: string[] };
 
 async function newPlayer(browser: Browser, name: string): Promise<Player> {
   const kp = Keypair.generate();
-  const fund = new Transaction().add(
-    SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: kp.publicKey, lamports: 0.05 * LAMPORTS_PER_SOL }),
-  );
-  await sendAndConfirmTransaction(connection, fund, [payer]);
+  // E2E_FUND_SOL=0 starts the wallets empty, so the app's own faucet has to supply the SOL (what a real visitor gets).
+  const fundSol = Number(process.env.E2E_FUND_SOL ?? 0.05);
+  if (fundSol > 0) {
+    const fund = new Transaction().add(
+      SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: kp.publicKey, lamports: Math.round(fundSol * LAMPORTS_PER_SOL) }),
+    );
+    await sendAndConfirmTransaction(connection, fund, [payer]);
+  }
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
   await ctx.addInitScript({ content: walletScript(kp) });
   const page = await ctx.newPage();
@@ -40,7 +44,7 @@ const log = (s: string) => console.log(s);
 const short = (k: Keypair) => k.publicKey.toBase58();
 
 async function ensureConnected(p: Player) {
-  const select = p.page.getByRole("button", { name: /select wallet/i }).first();
+  const select = p.page.getByRole("button", { name: /connect wallet/i }).first();
   const connected = p.page.getByRole("button", { name: new RegExp(short(p.kp).slice(0, 4)) }).first();
   await Promise.race([select.waitFor(), connected.waitFor()]);
   if (await select.isVisible()) {

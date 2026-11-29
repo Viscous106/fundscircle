@@ -40,7 +40,7 @@ if (statusOf(first) !== "open") throw new Error(`Circle is ${statusOf(first)}, n
 // Fund the bot: SOL for fees and rent, test tokens for the deposit and contributions.
 await sendAndConfirmTransaction(
   connection,
-  new Transaction().add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: bot.publicKey, lamports: 0.05 * LAMPORTS_PER_SOL })),
+  new Transaction().add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: bot.publicKey, lamports: 0.005 * LAMPORTS_PER_SOL })),
   [payer],
 );
 const token = await getOrCreateAssociatedTokenAccount(connection, payer, mint, bot.publicKey);

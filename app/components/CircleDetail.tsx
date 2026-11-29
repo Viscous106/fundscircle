@@ -6,9 +6,11 @@ import type { ReactNode } from "react";
 import { ActionsPanel } from "@/components/ActionsPanel";
 import { CoverageBadge } from "@/components/CoverageBadge";
 import { Ring } from "@/components/Ring";
+import { RingLegend } from "@/components/RingLegend";
 import { formatClock, formatDuration, formatTokens, secondsLeft, shortKey, statusText } from "@/lib/circle";
 import { explorerAddress } from "@/lib/config";
 import { useCircle, useMembers, useNowSec, useVaultBalance } from "@/lib/hooks";
+import { viewState } from "@/lib/view-state";
 import { describeRing, ringCenter, roundProgress, seatLabel, seatStates, seatsFromCounts } from "@/lib/ring";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -43,7 +45,9 @@ export function CircleDetail({ address }: { address: string }) {
   const { publicKey } = useWallet();
   const me = publicKey?.toBase58();
 
-  if (circle.isPending) {
+  const state = viewState(circle);
+
+  if (state === "loading") {
     return (
       <div className="grid gap-12 py-10 md:grid-cols-[minmax(280px,400px)_1fr]" aria-busy="true">
         <div className="aspect-square rounded-full bg-wash" />
@@ -55,7 +59,7 @@ export function CircleDetail({ address }: { address: string }) {
     );
   }
 
-  if (circle.isError) {
+  if (state === "error") {
     return (
       <div className="py-16">
         <h1 className="font-display text-3xl">Couldn&apos;t load this circle</h1>
@@ -90,6 +94,7 @@ export function CircleDetail({ address }: { address: string }) {
           label={describeRing(c, seats)}
           className="w-full"
         />
+        <RingLegend status={c.status} />
       </div>
 
       <div>
@@ -130,7 +135,9 @@ export function CircleDetail({ address }: { address: string }) {
               <th scope="col" className="py-2 pr-3 font-normal">Seat</th>
               <th scope="col" className="py-2 pr-3 font-normal">Member</th>
               <th scope="col" className="py-2 pr-3 font-normal">This round</th>
-              <th scope="col" className="py-2 text-right font-normal">Deposit left</th>
+              <th scope="col" className="py-2 text-right font-normal">
+                Deposit left<span className="sm:hidden"> (tokens)</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -142,7 +149,7 @@ export function CircleDetail({ address }: { address: string }) {
                   <td className="py-3 pr-3">
                     {m ? (
                       <>
-                        <span className="num">{shortKey(m.wallet)}</span>
+                        <span className="num whitespace-nowrap">{shortKey(m.wallet)}</span>
                         {m.wallet === me && (
                           <span className="ml-2 rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-paper">You</span>
                         )}
@@ -154,7 +161,16 @@ export function CircleDetail({ address }: { address: string }) {
                   <td className="py-3 pr-3" style={{ color: seat.state === "missed" ? "var(--madder)" : undefined }}>
                     {!membersReady ? "…" : !m ? "–" : c.status === "open" ? "Joined" : seatLabel(seat.state)}
                   </td>
-                  <td className="num py-3 text-right">{!membersReady ? "…" : m ? `${formatTokens(m.depositLeft)} tokens` : "–"}</td>
+                  <td className="num py-3 text-right whitespace-nowrap">
+                    {!membersReady ? "…" : m ? (
+                      <>
+                        {formatTokens(m.depositLeft)}
+                        <span className="hidden sm:inline"> tokens</span>
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
                 </tr>
               );
             })}

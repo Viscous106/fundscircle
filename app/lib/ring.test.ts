@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CircleView, MemberView } from "@/lib/circle";
-import { roundProgress, seatLabel, seatStates, seatsFromCounts } from "@/lib/ring";
+import { legendStates, roundProgress, seatLabel, seatStates, seatsFromCounts } from "@/lib/ring";
 
 const circle = (over: Partial<CircleView> = {}): CircleView => ({
   address: "c",
@@ -106,5 +106,20 @@ describe("roundProgress (share of the round still left)", () => {
   it("never leaves the 0..1 range", () => {
     expect(roundProgress(circle(), 5_000)).toBe(0);
     expect(roundProgress(circle(), 500)).toBe(1);
+  });
+});
+
+describe("legendStates: only explain what the ring can show right now", () => {
+  it("a running circle explains the coin, paid, missed", () => {
+    expect(legendStates("active")).toEqual(["turn", "paid", "waiting", "missed"]);
+  });
+  it("an open circle explains joined and open seats", () => {
+    expect(legendStates("open")).toEqual(["joined", "empty"]);
+  });
+  it("a finished circle explains done", () => expect(legendStates("completed")).toEqual(["done"]));
+  it("every legend state has a plain label", () => {
+    for (const status of ["open", "active", "completed"] as const) {
+      for (const state of legendStates(status)) expect(seatLabel(state).length).toBeGreaterThan(0);
+    }
   });
 });

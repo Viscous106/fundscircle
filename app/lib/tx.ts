@@ -6,6 +6,7 @@ import { type Connection, PublicKey, SystemProgram } from "@solana/web3.js";
 import idl from "@/lib/idl/funds_circle.json";
 import type { NewCircleValue } from "@/lib/actions";
 import type { CircleView, MemberView } from "@/lib/circle";
+import { withPollingConfirmation } from "@/lib/confirm";
 import { PROGRAM_ID } from "@/lib/config";
 import { circlePda, memberPda, vaultPda } from "@/lib/pdas";
 import { retryStaleBlockhash } from "@/lib/retry";
@@ -16,7 +17,7 @@ export type TxWallet = ConstructorParameters<typeof AnchorProvider>[1];
 const programId = () => new PublicKey(PROGRAM_ID);
 
 function programFor(connection: Connection, wallet: TxWallet): Program {
-  return new Program(idl as never, new AnchorProvider(connection, wallet, { commitment: "confirmed" }));
+  return new Program(idl as never, new AnchorProvider(withPollingConfirmation(connection), wallet, { commitment: "confirmed" }));
 }
 
 /** Each wallet uses its associated token account for the circle's token. */

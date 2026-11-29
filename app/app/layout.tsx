@@ -7,10 +7,15 @@ import "./globals.css";
 const display = Young_Serif({ variable: "--font-young-serif", subsets: ["latin"], weight: "400" });
 const sans = Public_Sans({ variable: "--font-public-sans", subsets: ["latin"] });
 
+const DESCRIPTION =
+  "Save together with people you trust. A savings circle where the money sits in a Solana program, so nobody can walk off with it.";
+
 export const metadata: Metadata = {
-  title: "fundsCircle",
-  description:
-    "Save together with people you trust. A savings circle where the money sits in a Solana program, so nobody can walk off with it.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://fundscircle.vercel.app"),
+  title: { default: "fundsCircle", template: "%s · fundsCircle" },
+  description: DESCRIPTION,
+  openGraph: { title: "fundsCircle", description: DESCRIPTION, siteName: "fundsCircle", type: "website" },
+  twitter: { card: "summary_large_image", title: "fundsCircle", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -84,6 +84,12 @@ export function parseMember(address: string, raw: RawMember): MemberView {
 export const createdSince = <T extends { circleId: bigint }>(circles: T[], sinceMs: number): T[] =>
   circles.filter((c) => c.circleId >= BigInt(sinceMs));
 
+const GROUP = { open: 0, active: 1, completed: 2 } as const;
+
+/** The order a visitor wants: circles they can still join first, then running ones, finished last; newest first within each. */
+export const listOrder = <T extends { status: CircleStatus; circleId: bigint }>(circles: T[]): T[] =>
+  [...circles].sort((a, b) => GROUP[a.status] - GROUP[b.status] || (a.circleId < b.circleId ? 1 : a.circleId > b.circleId ? -1 : 0));
+
 export const hasPaid = (member: MemberView, round: number) => ((member.paidMask >> round) & 1) === 1;
 
 /**

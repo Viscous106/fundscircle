@@ -58,7 +58,7 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(60_000);
 await page.goto(`${APP}/new`);
 await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
-await page.getByRole("button", { name: /select wallet/i }).first().click();
+await page.getByRole("button", { name: /connect wallet/i }).first().click();
 await page.getByRole("button", { name: /test wallet/i }).click();
 await page.getByRole("button", { name: /get 1,000 test tokens/i }).click();
 await page.getByText("You hold 1,000 test tokens.").waitFor();

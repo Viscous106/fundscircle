@@ -8,6 +8,7 @@ import {
   formatTokens,
   fullGuaranteeDeposit,
   hasPaid,
+  listOrder,
   parseCircle,
   parseMember,
   roundDeadline,
@@ -146,4 +147,22 @@ describe("round timing", () => {
   it("deadline is round start + round length", () => expect(roundDeadline(circle)).toBe(1_030));
   it("counts down in whole seconds", () => expect(secondsLeft(circle, 1_010)).toBe(20));
   it("never goes negative after the deadline", () => expect(secondsLeft(circle, 5_000)).toBe(0));
+});
+
+describe("listOrder (what a visitor should see first)", () => {
+  const c = (status: string, circleId: number) => ({ status, circleId: BigInt(circleId) }) as never;
+  const order = (xs: unknown[]) => listOrder(xs as never[]).map((x) => `${(x as { status: string }).status}${(x as { circleId: bigint }).circleId}`);
+
+  it("puts open circles first, then running, then finished", () => {
+    expect(order([c("completed", 5), c("active", 4), c("open", 3)])).toEqual(["open3", "active4", "completed5"]);
+  });
+  it("newest first inside each group", () => {
+    expect(order([c("open", 1), c("open", 3), c("open", 2)])).toEqual(["open3", "open2", "open1"]);
+  });
+  it("does not change the array it is given", () => {
+    const input = [c("completed", 1), c("open", 2)];
+    listOrder(input);
+    expect((input[0] as { status: string }).status).toBe("completed");
+  });
+  it("an empty list stays empty", () => expect(listOrder([])).toEqual([]));
 });

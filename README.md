@@ -8,8 +8,8 @@ fundsCircle moves the money into an on-chain escrow and the rules into code. Nob
 
 ![fundsCircle home page: a live circle drawn as a ring of seats, with the pot in the middle](docs/images/home.png)
 
-- **Live demo:** https://YOUR-APP.vercel.app (devnet, test tokens only) <!-- TODO: add the Vercel URL -->
-- **Demo video:** https://YOUR-VIDEO-LINK <!-- TODO: add the video link (under 3 minutes) -->
+- **Live demo:** https://fundscircle.vercel.app (devnet, test tokens only)
+- **Demo video:** https://youtu.be/VImiE23W2e0
 - **Network:** Solana **devnet**
 
 ## On-chain addresses (devnet)
@@ -99,7 +99,7 @@ cd scripts && pnpm install
 ./node_modules/.bin/tsx demo-cycle.ts      # a whole cycle, with one missed payment
 ```
 
-To try the app you need a wallet on **devnet** (Phantom, Solflare or Backpack) with a little devnet SOL for fees. The app has a **Get test tokens** button, which mints 1,000 test tokens to your wallet.
+To try the app you need a wallet set to **devnet** (Phantom, Solflare or Backpack). Connect it and press **Get test tokens**: the faucet mints 1,000 test tokens and, if your wallet is nearly empty, sends 0.01 devnet SOL for network fees.
 
 ## How it was checked
 

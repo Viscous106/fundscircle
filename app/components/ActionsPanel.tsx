@@ -10,6 +10,7 @@ import { availableActions, tokensNeeded, type Action } from "@/lib/actions";
 import { coverage, formatTokens, hasPaid, type CircleView, type MemberView } from "@/lib/circle";
 import { explorerTx } from "@/lib/config";
 import { explainError } from "@/lib/errors";
+import { inviteMessage, telegramLink, whatsappLink } from "@/lib/share";
 import { useTokenBalance } from "@/lib/hooks";
 import { claimDeposit, contribute, joinCircle, leaveCircle, payout } from "@/lib/tx";
 
@@ -67,6 +68,8 @@ export function ActionsPanel({ circle, members, nowSec }: { circle: CircleView; 
     onError: (e) => setOutcome({ ok: false, text: explainError(e) }),
   });
 
+  const inviteUrl = typeof window === "undefined" ? "" : window.location.href;
+  const invite = inviteMessage(circle, inviteUrl);
   const actions = availableActions(circle, members, me, nowSec);
   const mine = members.find((m) => m.wallet === me);
   const cover = coverage(circle.contribution, circle.deposit, circle.maxMembers);
@@ -164,6 +167,10 @@ export function ActionsPanel({ circle, members, nowSec }: { circle: CircleView; 
 
       {circle.status === "open" && (
         <div className="mt-8">
+          <p className="mb-3 text-sm text-ink-soft">
+            {circle.maxMembers - circle.memberCount} {circle.maxMembers - circle.memberCount === 1 ? "seat is" : "seats are"} still open. Invite your group:
+          </p>
+          <div className="flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => {
@@ -174,8 +181,25 @@ export function ActionsPanel({ circle, members, nowSec }: { circle: CircleView; 
             }}
             className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold hover:bg-wash"
           >
-            {copied ? "Link copied" : "Copy link to invite your group"}
+            {copied ? "Link copied" : "Copy link"}
           </button>
+          <a
+            href={whatsappLink(invite)}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold hover:bg-wash"
+          >
+            Share on WhatsApp
+          </a>
+          <a
+            href={telegramLink(inviteUrl, invite)}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold hover:bg-wash"
+          >
+            Share on Telegram
+          </a>
+          </div>
         </div>
       )}
 

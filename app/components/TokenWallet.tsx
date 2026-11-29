@@ -3,16 +3,22 @@
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { MINT } from "@/lib/config";
 import { explainError } from "@/lib/errors";
-import { FAUCET_AMOUNT, shouldMint } from "@/lib/faucet";
+import { FAUCET_AMOUNT, SOL_DRIP_LAMPORTS, formatSol, needsFunds } from "@/lib/faucet";
 import { requestFaucet } from "@/lib/faucet-client";
 import { formatTokens } from "@/lib/circle";
-import { useTokenBalance } from "@/lib/hooks";
+import { useSolBalance, useTokenBalance } from "@/lib/hooks";
 
-/** The connected wallet's test-token balance, with a button to top it up from the faucet when it runs low. */
+const SOL_FAUCET = "https://faucet.solana.com";
+
+/** What the connected wallet holds (test tokens and the SOL that pays fees), with one button to get what's missing. */
 export function TokenWallet({ owner }: { owner: string }) {
-  const balance = useTokenBalance(MINT, owner);
+  const tokens = useTokenBalance(MINT, owner);
+  const sol = useSolBalance(owner);
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["tokens", owner] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["tokens", owner] });
+    queryClient.invalidateQueries({ queryKey: ["sol", owner] });
+  };
 
   const faucet = useMutation({
     mutationFn: () => requestFaucet(owner),
@@ -22,29 +28,58 @@ export function TokenWallet({ owner }: { owner: string }) {
     },
   });
 
-  const have = balance.data;
-  const low = have !== undefined && shouldMint(have);
+  const needs = needsFunds(tokens.data, sol.data);
+  const label =
+    needs.tokens && needs.sol
+      ? `Get ${formatTokens(FAUCET_AMOUNT)} test tokens and SOL`
+      : needs.sol
+        ? "Get devnet SOL"
+        : `Get ${formatTokens(FAUCET_AMOUNT)} test tokens`;
+
+  const sent = faucet.data
+    ? [faucet.data.minted && `${formatTokens(FAUCET_AMOUNT)} test tokens`, faucet.data.sol === "send" && `${formatSol(SOL_DRIP_LAMPORTS)} SOL`].filter(Boolean)
+    : [];
+  const solStuck = needs.sol && faucet.isSuccess && (faucet.data.sol === "faucet-empty" || faucet.data.sol === "failed");
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <span className="num text-ink-soft">
-        {have === undefined ? "Checking your test tokens…" : `You hold ${formatTokens(have)} test tokens.`}
-      </span>
-      {low && (
-        <button
-          type="button"
-          onClick={() => faucet.mutate()}
-          disabled={faucet.isPending}
-          className="rounded-lg border border-ink px-3 py-1.5 font-semibold hover:bg-wash disabled:opacity-60"
-        >
-          {faucet.isPending ? "Sending…" : `Get ${formatTokens(FAUCET_AMOUNT)} test tokens`}
-        </button>
-      )}
-      {faucet.isSuccess && !faucet.data.minted && <span className="text-ink-soft">You already have enough.</span>}
-      {faucet.isError && (
-        <span role="alert" className="text-madder">
-          {explainError(faucet.error)}
+    <div className="space-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="num text-ink-soft">
+          {tokens.data === undefined ? "Checking your test tokens…" : `You hold ${formatTokens(tokens.data)} test tokens.`}
         </span>
+        {sol.data !== undefined && (
+          <span className={`num ${needs.sol ? "text-madder" : "text-ink-soft"}`}>
+            {needs.sol
+              ? `${formatSol(sol.data)} SOL: not enough for network fees.`
+              : `${formatSol(sol.data)} SOL for network fees.`}
+          </span>
+        )}
+        {(needs.tokens || needs.sol) && (
+          <button
+            type="button"
+            onClick={() => faucet.mutate()}
+            disabled={faucet.isPending}
+            className="rounded-lg border border-ink px-3 py-1.5 font-semibold hover:bg-wash disabled:opacity-60"
+          >
+            {faucet.isPending ? "Sending…" : label}
+          </button>
+        )}
+      </div>
+      {sent.length > 0 && <p className="text-moss">Sent {sent.join(" and ")}.</p>}
+      {faucet.isSuccess && sent.length === 0 && !solStuck && <p className="text-ink-soft">You already have enough.</p>}
+      {solStuck && (
+        <p className="text-ink-soft">
+          Our SOL supply is empty right now. Get devnet SOL from{" "}
+          <a href={SOL_FAUCET} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-4">
+            faucet.solana.com
+          </a>
+          , then come back.
+        </p>
+      )}
+      {faucet.isError && (
+        <p role="alert" className="text-madder">
+          {explainError(faucet.error)}
+        </p>
       )}
     </div>
   );

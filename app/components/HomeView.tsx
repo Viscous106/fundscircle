@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CoverageBadge } from "@/components/CoverageBadge";
 import { Ring } from "@/components/Ring";
-import { createdSince, formatTokens, shortKey, statusText, type CircleView } from "@/lib/circle";
+import { createdSince, formatTokens, listOrder, shortKey, statusText, type CircleView } from "@/lib/circle";
 import { LIST_SINCE_MS } from "@/lib/config";
 import { useCircles, useMembers, useNowSec } from "@/lib/hooks";
+import { viewState } from "@/lib/view-state";
 import { describeRing, ringCenter, roundProgress, seatStates, seatsFromCounts } from "@/lib/ring";
 
 function Featured({ circle }: { circle: CircleView }) {
@@ -67,11 +68,58 @@ function Row({ circle }: { circle: CircleView }) {
   );
 }
 
+const STEPS = [
+  {
+    title: "Join and lock a deposit",
+    text: "Everyone in the circle puts a deposit into the program's vault. Nobody holds the pot, not even the person who started it.",
+  },
+  {
+    title: "Pay each round, one member collects",
+    text: "Each round everyone pays in and the whole pot goes to the next seat, in the order people joined. Everyone gets a turn.",
+  },
+  {
+    title: "Missed payments are covered",
+    text: "If someone doesn't pay, their deposit covers their share, so the member collecting still gets the full pot.",
+  },
+];
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-heading" className="border-t border-line py-10">
+      <h2 id="how-heading" className="font-display text-2xl">
+        How a circle works
+      </h2>
+      <ol className="mt-6 grid gap-8 md:grid-cols-3 md:gap-10">
+        {STEPS.map((step, i) => (
+          <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-x-3">
+            <span className="font-display text-2xl leading-none text-ink-soft" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <h3 className="font-semibold">{step.title}</h3>
+              <p className="mt-1.5 text-ink-soft">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-8 max-w-[64ch] text-ink-soft">
+        Trying it? Use a wallet set to <strong className="font-semibold text-ink">Devnet</strong> (Phantom, Solflare or Backpack). When you
+        connect, we send test tokens and a little SOL for network fees.
+      </p>
+    </section>
+  );
+}
+
 export function HomeView() {
   const all = useCircles();
   const visible = useMemo(() => (all.data ? createdSince(all.data, LIST_SINCE_MS) : undefined), [all.data]);
-  const circles = { ...all, data: visible };
-  const featured = useMemo(() => visible?.find((c) => c.status === "active") ?? visible?.[0], [visible]);
+  const ordered = useMemo(() => (visible ? listOrder(visible) : undefined), [visible]);
+  const [showFinished, setShowFinished] = useState(false);
+  const running = ordered?.filter((c) => c.status !== "completed");
+  const finished = ordered?.filter((c) => c.status === "completed") ?? [];
+  const shown = showFinished ? ordered : running;
+  const circles = { ...all, data: ordered };
+  const featured = useMemo(() => ordered?.find((c) => c.status === "active") ?? ordered?.[0], [ordered]);
 
   return (
     <>
@@ -94,7 +142,9 @@ export function HomeView() {
         {featured ? <Featured circle={featured} /> : <EmptyRing />}
       </section>
 
-      <section id="circles" aria-labelledby="circles-heading" className="pt-6">
+      <HowItWorks />
+
+      <section id="circles" aria-labelledby="circles-heading" className="border-t border-line pt-10">
         <h2 id="circles-heading" className="font-display text-2xl">
           Circles on devnet
         </h2>
@@ -105,7 +155,7 @@ export function HomeView() {
             ))}
           </div>
         )}
-        {circles.isError && (
+        {viewState(all) === "error" && (
           <p className="mt-4 max-w-[60ch]">
             Couldn&apos;t load circles from the devnet RPC. The free endpoint rate-limits busy clients, so this usually clears up on a
             retry.{" "}
@@ -115,12 +165,25 @@ export function HomeView() {
           </p>
         )}
         {circles.data && circles.data.length === 0 && <p className="mt-4 text-ink-soft">No circles on devnet yet.</p>}
-        {circles.data && circles.data.length > 0 && (
+        {shown && shown.length === 0 && finished.length > 0 && (
+          <p className="mt-4 text-ink-soft">No circles are open or running right now.</p>
+        )}
+        {shown && shown.length > 0 && (
           <ul className="mt-4 border-b border-line">
-            {circles.data.map((c) => (
+            {shown.map((c) => (
               <Row key={c.address} circle={c} />
             ))}
           </ul>
+        )}
+        {finished.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowFinished((v) => !v)}
+            aria-expanded={showFinished}
+            className="mt-5 font-semibold underline underline-offset-4"
+          >
+            {showFinished ? "Hide finished circles" : `Show ${finished.length} finished ${finished.length === 1 ? "circle" : "circles"}`}
+          </button>
         )}
       </section>
     </>

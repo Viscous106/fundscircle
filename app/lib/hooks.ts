@@ -2,6 +2,7 @@
 
 import { useConnection } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
+import { PublicKey } from "@solana/web3.js";
 import { useEffect, useState } from "react";
 import { fetchCircle, fetchCircles, fetchMembers, fetchVaultBalance } from "@/lib/program";
 import { tokenAccountOf } from "@/lib/tx";
@@ -65,5 +66,16 @@ export function useVaultBalance(address: string | undefined) {
     queryFn: () => fetchVaultBalance(connection, address!),
     enabled: !!address,
     refetchInterval: 6_000,
+  });
+}
+
+/** The wallet's SOL balance in lamports (it pays rent and fees). */
+export function useSolBalance(owner: string | undefined) {
+  const { connection } = useConnection();
+  return useQuery({
+    queryKey: ["sol", owner],
+    queryFn: () => connection.getBalance(new PublicKey(owner!)),
+    enabled: !!owner,
+    refetchInterval: 8_000,
   });
 }

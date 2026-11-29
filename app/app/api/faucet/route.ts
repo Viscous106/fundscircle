@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { MINT } from "@/lib/config";
 import { explainError } from "@/lib/errors";
-import { createLimiter, parseWallet, requestTokens } from "@/lib/faucet";
+import { createLimiter, parseWallet, requestSol, requestTokens } from "@/lib/faucet";
 import { loadFaucetKeypair } from "@/lib/faucet-server";
 import { createConnection } from "@/lib/rpc";
 
@@ -22,11 +22,14 @@ export async function POST(request: Request) {
   if (!faucet) return Response.json({ error: "The test-token faucet isn't set up on this server." }, { status: 503 });
 
   try {
-    const result = await requestTokens(createConnection(), faucet, new PublicKey(MINT), wallet);
+    const connection = createConnection();
+    const result = await requestTokens(connection, faucet, new PublicKey(MINT), wallet);
+    const sol = await requestSol(connection, faucet, wallet);
     return Response.json({
       minted: result.minted,
       balance: result.balance.toString(),
       signature: result.signature ?? null,
+      sol,
     });
   } catch (e) {
     return Response.json({ error: explainError(e) }, { status: 502 });

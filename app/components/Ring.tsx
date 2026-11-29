@@ -21,9 +21,25 @@ type RingProps = {
 const INK = "var(--ink)";
 const PAPER = "var(--paper)";
 
-function SeatGlyph({ seat, x, y, r, sw, compact }: { seat: Seat; x: number; y: number; r: number; sw: number; compact: boolean }) {
+export function SeatGlyph({
+  seat,
+  x,
+  y,
+  r,
+  sw,
+  compact,
+  hideNumber = false,
+}: {
+  seat: Seat;
+  x: number;
+  y: number;
+  r: number;
+  sw: number;
+  compact: boolean;
+  hideNumber?: boolean;
+}) {
   const common = { cx: 0, cy: 0 };
-  const number = !compact && (
+  const number = !compact && !hideNumber && (
     <text textAnchor="middle" dominantBaseline="central" fontSize={r * 0.78} fontWeight={700} fill={INK}>
       {seat.slot}
     </text>

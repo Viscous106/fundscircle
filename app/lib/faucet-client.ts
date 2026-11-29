@@ -1,5 +1,7 @@
 // Browser side of the test-token faucet: asks our own API route (which holds the key) to top a wallet up.
-export type FaucetReply = { minted: boolean; balance: bigint; signature: string | null };
+import type { SolResult } from "@/lib/faucet";
+
+export type FaucetReply = { minted: boolean; balance: bigint; signature: string | null; sol: SolResult };
 
 export async function requestFaucet(wallet: string): Promise<FaucetReply> {
   const res = await fetch("/api/faucet", {
@@ -9,5 +11,5 @@ export async function requestFaucet(wallet: string): Promise<FaucetReply> {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body?.error ?? "The faucet didn't answer.");
-  return { minted: !!body.minted, balance: BigInt(body.balance), signature: body.signature ?? null };
+  return { minted: !!body.minted, balance: BigInt(body.balance), signature: body.signature ?? null, sol: body.sol ?? "has-enough" };
 }

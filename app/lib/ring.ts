@@ -73,3 +73,10 @@ export function roundProgress(circle: CircleView, nowSec: number): number | null
   const left = roundDeadline(circle) - nowSec;
   return Math.min(1, Math.max(0, left / circle.roundSecs));
 }
+
+/** The seat states worth explaining under the ring for a circle in this status. */
+export function legendStates(status: CircleView["status"]): SeatState[] {
+  if (status === "open") return ["joined", "empty"];
+  if (status === "completed") return ["done"];
+  return ["turn", "paid", "waiting", "missed"];
+}
